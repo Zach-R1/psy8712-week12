@@ -1,0 +1,17 @@
+---
+title: "week12"
+output: html_document
+---
+
+
+```{r}
+# Script Settings and Resources
+setwd(dirname(rstudioapi::getActiveDocumentContext()$path))
+library(RedditExtractoR)
+library(tidyverse)
+
+
+
+# Data Import and Cleaning
+
+```
