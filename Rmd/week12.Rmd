@@ -14,6 +14,7 @@ library(tidyverse)
 library(tm)
 library(qdap)
 library(textstem)
+library(RWeka)
 
 ```
 
@@ -62,13 +63,13 @@ io_corpus_original <- VCorpus(VectorSource(week12_tbl$title)) # corpus generated
 
 io_corpus <- io_corpus_original %>%
   tm_map(content_transformer(str_to_lower)) %>% # shift casing to lower
-  tm_map(content_transformer(removePunctuation)) %>% # remove punctuation (the subreddit uses a lot)
+  tm_map(removePunctuation) %>% # remove punctuation (the subreddit uses a lot)
   tm_map(content_transformer(replace_contraction)) %>% 
   tm_map(content_transformer(replace_abbreviation)) %>%
-  tm_map(content_transformer(removeNumbers)) %>%
-  tm_map(lemmatize_words) %>%
+  tm_map(removeNumbers) %>%
+  tm_map(content_transformer(lemmatize_words)) %>% # added content transformer to lemmatize becuase.......
   tm_map(removeWords, c(stopwords("en"), "io", "i/o", "industrial", "organizational", "iopsych", "iopsychology", "psychology", "riopsychology", "Io", "psych", "psychologist")) %>% # Add IO to stop words, Added Io due to str_to_lower not removing beinging of sentence capital, added psych, -ology, -ologist as they were so common as to be non-informative
-  tm_map(content_transformer(stripWhitespace))
+  tm_map(stripWhitespace)
 
 
 #
@@ -87,7 +88,42 @@ compare_them(io_corpus_original, io_corpus)
 
 ```{r}
 # io dtms
+my_tokenizer <- function(x) { NGramTokenizer(x, Weka_control(min=1, max=2)) }
+
+io_dtm <- DocumentTermMatrix(
+  io_corpus, 
+  control = list(tokenize = my_tokenizer))
+
+#io_slim_dtm
+io_slim_dtm <- removeSparseTerms(io_dtm, .995)
+
+
 
 ```
+
+```{r}
+# code to check that I reached the required ratio
+
+# N <- nrow(io_dtm)
+# N
+
+# lower_k <- N / 3
+# upper_k <- N / 2
+# lower_k
+# upper_k
+ 
+# k <- ncol(io_slim_dtm)
+# k
+# N / k
+```
+
+
+
+
+
+
+
+
+
 
 
