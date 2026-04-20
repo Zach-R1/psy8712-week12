@@ -224,6 +224,7 @@ wordcloud(
   scale = c(3, 0.5), # limit the size range of words
 )
 
+# Suggests the presence of many reoccuring discussion threads which should be removed as uninformative. Also suggests active job search concerns have been highly prevelant over the past year. I'm not sure why think is as prevelant but perhaps lots of unconfident postulating? I think...
 
 ```
 
