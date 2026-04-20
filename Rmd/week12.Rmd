@@ -15,13 +15,18 @@ library(tm)
 library(qdap)
 library(textstem)
 library(RWeka)
+library(stm)
+library(parallel)
+library(caret)
+library(doParallel)
+library(wordcloud)
 
 ```
 
 
-```{r}
+# Data Import and Cleaning 
 
-# Data Import and Cleaning
+```{r}
 
 # week12_urls <-  find_thread_urls(   # Pull year of urls
 #   subreddit = "IOPsychology",
@@ -81,23 +86,25 @@ compare_them <- function(x, y) {
 }
 
 
-compare_them(io_corpus_original, io_corpus)
+compare_them(io_corpus_original, io_corpus) # apply funftion
 
 
 ```
 
 ```{r}
 # io dtms
-my_tokenizer <- function(x) { NGramTokenizer(x, Weka_control(min=1, max=2)) }
+my_tokenizer <- function(x) { NGramTokenizer(x, Weka_control(min=1, max=2)) } # make tokenizer
 
-io_dtm <- DocumentTermMatrix(
+io_dtm <- DocumentTermMatrix( # make dtm
   io_corpus, 
   control = list(tokenize = my_tokenizer))
 
+io_dtm %>% as.matrix %>% as_tibble # set as matrix
+
 #io_slim_dtm
-io_slim_dtm <- removeSparseTerms(io_dtm, .995)
+io_slim_dtm <- removeSparseTerms(io_dtm, .995) # make slim model by reducing sparcity
 
-
+# io_slim_dtm <- io_slim_dtm[slam::row_sums(io_slim_dtm) > 0, ] # io_slim_dtm
 
 ```
 
@@ -118,6 +125,92 @@ io_slim_dtm <- removeSparseTerms(io_dtm, .995)
 ```
 
 
+```{r}
+
+lc <- makeCluster(7) # Made cluster using 7/8 processors as I want to do other work while the code runs
+
+registerDoParallel(lc) # registered parellel backend to alow  loops to execute across the 7 cores of the cluster
+
+dtm_stm <- readCorpus(
+io_slim_dtm, type="slam")
+
+kresult <- searchK(
+dtm_stm$documents,
+dtm_stm$vocab,
+K = seq(2, 20, by = 2))
+
+
+stopCluster(lc) # Stop cluster to free resuources
+registerDoSEQ() # End parallel execution in backend
+
+
+
+```
+```{r}
+plot(kresult)
+
+```
+
+```{r}
+
+topic_model <- stm(dtm_stm$documents, # fit the final model
+                   dtm_stm$vocab, 
+                   4, # The HOL elbow is at 4 topics
+                   verbose = FALSE) # I didnt want the output it shows
+
+# kept_rows <- as.integer(rownames(io_slim_dtm))
+# texts_used <- week12_tbl$post[kept_rows]
+# texts_used <- week12_tbl$title[as.integer(rownames(io_slim_dtm))]
+
+labelTopics(topic_model, n = 10)
+
+findThoughts(topic_model, texts = week12_tbl$title, n=3) # WILL NOT WORK
+
+plot(topic_model, type = "summary", n = 5) # Plots topic models
+topicCorr(topic_model) # Provides intercorrelation of topic models
+plot(topicCorr(topic_model)) # graphs relationships between modles
+
+theta <- topic_model$theta # extracts probability 
+```
+
+
+```{r}
+
+# NOT WORKING
+doc_ids <- as.integer(rownames(io_slim_dtm))
+texts_used <- sapply(io_corpus, content)[doc_ids]
+upvotes_used <- week12_tbl$ups[doc_ids]
+
+
+topics_tbl <- tibble( 
+  doc_id = sapply(io_corpus, meta, "id"), 
+  original = sapply(io_corpus, content), # original post title
+  topic = apply(theta, 1, which.max), # LDA topic number
+  topic_label = topic_labels[apply(theta, 1, which.max)], # selects the appropriate topic labels
+  probability = apply(theta, 1, max), # the probability that label belongs to the topic
+  upvotes = week12_tbl$ups, # the number of upvotes for the document
+)
+
+```
+
+
+```{r}
+dtm_matrix <- as.matrix(io_slim_dtm) # set dtm as matrix
+
+
+word_freq <- colSums(dtm_matrix) # get word frequencies
+
+# create wordcloud
+wordcloud(
+  words = names(word_freq), #plot words size by freq
+  freq = word_freq,
+  min.freq = 2,
+  random.order = FALSE,
+  scale = c(3, 0.5),
+)
+
+
+```
 
 
 
