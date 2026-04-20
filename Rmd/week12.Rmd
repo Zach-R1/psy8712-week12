@@ -4,14 +4,44 @@ output: html_document
 ---
 
 
+
+
 ```{r}
 # Script Settings and Resources
 setwd(dirname(rstudioapi::getActiveDocumentContext()$path))
 library(RedditExtractoR)
 library(tidyverse)
 
+```
 
+
+```{r}
 
 # Data Import and Cleaning
+
+# week12_urls <-  find_thread_urls(   # Pull year of urls
+#   subreddit = "IOPsychology",
+#   sort_by = "new",
+#   period = "year"
+# )
+
+# content <- get_thread_content(week12_urls$url)  
+
+
+# week12_tbl <- content$threads %>%
+#   select(post = title, upvotes)
+
+# write.csv(week12_urls, "../data/week12_urls.csv", row.names = FALSE)
+
+# write.csv(week12_tbl, "../data/week12_tbl.csv", row.names = FALSE)
+  
+# saveRDS(content, "../data/week12_content.rds")
+
+
+content <- readRDS("../data/week12_content.rds") # Import content pulled as readRDS to avoid flattening structure
+
+week12_urls <- read.csv("../data/week12_urls.csv") # Import urls
+
+week12_tbl <- read.csv("../data/week12_tbl.csv") # Import tbl
 
 ```
