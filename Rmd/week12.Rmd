@@ -11,6 +11,9 @@ output: html_document
 setwd(dirname(rstudioapi::getActiveDocumentContext()$path))
 library(RedditExtractoR)
 library(tidyverse)
+library(tm)
+library(qdap)
+library(textstem)
 
 ```
 
@@ -29,7 +32,7 @@ library(tidyverse)
 
 
 # week12_tbl <- content$threads %>%
-#   select(post = title, upvotes)
+#    select(title, upvotes)
 
 # write.csv(week12_urls, "../data/week12_urls.csv", row.names = FALSE)
 
@@ -45,3 +48,46 @@ week12_urls <- read.csv("../data/week12_urls.csv") # Import urls
 week12_tbl <- read.csv("../data/week12_tbl.csv") # Import tbl
 
 ```
+
+
+
+
+
+
+```{r}
+#
+
+io_corpus_original <- VCorpus(VectorSource(week12_tbl$title)) # corpus generated with vcorpus for efficiency
+
+
+io_corpus <- io_corpus_original %>%
+  tm_map(content_transformer(str_to_lower)) %>% # shift casing to lower
+  tm_map(content_transformer(removePunctuation)) %>% # remove punctuation (the subreddit uses a lot)
+  tm_map(content_transformer(replace_contraction)) %>% 
+  tm_map(content_transformer(replace_abbreviation)) %>%
+  tm_map(content_transformer(removeNumbers)) %>%
+  tm_map(lemmatize_words) %>%
+  tm_map(removeWords, c(stopwords("en"), "io", "i/o", "industrial", "organizational", "iopsych", "iopsychology", "psychology", "riopsychology", "Io", "psych", "psychologist")) %>% # Add IO to stop words, Added Io due to str_to_lower not removing beinging of sentence capital, added psych, -ology, -ologist as they were so common as to be non-informative
+  tm_map(content_transformer(stripWhitespace))
+
+
+#
+compare_them <- function(x, y) {
+  i <- sample(seq_along(x), 1)
+  
+  cat("Corpus 1", " Row ", i, ": ", content(x[[i]]), "\n\n") # Used cat to make visually neat output for easy comparison
+  cat("Corpus 2", " Row ", i, ": ", content(y[[i]])) # Used cat to make visually neat output for easy comparison
+}
+
+
+compare_them(io_corpus_original, io_corpus)
+
+
+```
+
+```{r}
+# io dtms
+
+```
+
+
